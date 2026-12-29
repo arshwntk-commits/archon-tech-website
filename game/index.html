@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>حديقة الصماد - دارس</title>
+<style>
+  html,body{margin:0;padding:0;height:100%;background:#10151c;overflow:hidden;font-family:sans-serif}
+  #unity-canvas{width:100%;height:100%;display:block;background:#10151c;touch-action:none}
+  #loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:14px;background:#10151c;z-index:2;text-align:center;padding:20px;box-sizing:border-box}
+  #bar-wrap{width:min(80vw,420px);height:14px;background:#2a3442;border-radius:7px;overflow:hidden}
+  #bar{height:100%;width:0%;background:#e8a33d;transition:width .2s}
+  #pct{font-size:20px;font-weight:bold}
+  #msg{font-size:15px;color:#c8d2de;max-width:520px;line-height:1.7}
+  #err{color:#ff8a7a;font-size:14px;max-width:520px;line-height:1.7;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+<div id="loading">
+  <div style="font-size:26px;font-weight:bold">حديقة الصماد - دارس</div>
+  <div id="bar-wrap"><div id="bar"></div></div>
+  <div id="pct">0%</div>
+  <div id="msg">جارٍ تحميل اللعبة… أول مرة قد تأخذ وقتاً حسب سرعة النت، فلا تغلق الصفحة.</div>
+  <div id="err"></div>
+</div>
+<script>
+(function(){
+  var BASE = "../game-payload/payload/Build/";
+  var FILES = {
+    data:      {name:"build-webgl.data.unityweb",         parts:4},
+    framework: {name:"build-webgl.framework.js.unityweb", parts:1},
+    wasm:      {name:"build-webgl.wasm.unityweb",         parts:9}
+  };
+  var bar=document.getElementById("bar"), pct=document.getElementById("pct"),
+      msg=document.getElementById("msg"), err=document.getElementById("err"),
+      loading=document.getElementById("loading"), canvas=document.getElementById("unity-canvas");
+  var totalParts=0, doneParts=0;
+  for (var k in FILES) totalParts+=FILES[k].parts;
+  function progress(extra){
+    var p=Math.min(100, Math.round((doneParts+ (extra||0))/totalParts*90));
+    bar.style.width=p+"%"; pct.textContent=p+"%";
+  }
+  function pad(n){ return ("00"+n).slice(-3); }
+  function fetchPart(url){
+    return fetch(url).then(function(r){
+      if(!r.ok) throw new Error("تعذر تحميل جزء من اللعبة ("+r.status+")");
+      return r.text();
+    });
+  }
+  function loadFile(spec){
+    var chain=Promise.resolve(""), i;
+    for(i=0;i<spec.parts;i++)(function(idx){
+      chain=chain.then(function(acc){
+        return fetchPart(BASE+spec.name+".b64."+pad(idx)).then(function(t){
+          doneParts++; progress(); return acc+t;
+        });
+      });
+    })(i);
+    return chain.then(function(b64){
+      var bin=atob(b64), bytes=new Uint8Array(bin.length);
+      for(var j=0;j<bin.length;j++) bytes[j]=bin.charCodeAt(j);
+      return URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"}));
+    });
+  }
+  function fail(e){
+    err.textContent="حدث خطأ أثناء التحميل: "+(e&&e.message?e.message:e)+"\nتحقق من النت ثم حدّث الصفحة.";
+    msg.textContent="";
+  }
+  Promise.all([loadFile(FILES.data), loadFile(FILES.framework), loadFile(FILES.wasm)])
+  .then(function(urls){
+    msg.textContent="اكتمل التحميل، جارٍ تشغيل اللعبة…";
+    var s=document.createElement("script");
+    s.src="../game-payload/site-src/Build/build-webgl.loader.js";
+    s.onload=function(){
+      var config={
+        arguments:[],
+        dataUrl:urls[0],
+        frameworkUrl:urls[1],
+        codeUrl:urls[2],
+        streamingAssetsUrl:"StreamingAssets",
+        companyName:"Archon Tech",
+        productName:"حديقة الصماد - دارس",
+        productVersion:"0.1.0",
+        showBanner:function(m,t){ if(t==="error") fail(new Error(m)); }
+      };
+      createUnityInstance(canvas, config, function(p){
+        var pc=90+Math.round(p*10);
+        bar.style.width=pc+"%"; pct.textContent=pc+"%";
+      }).then(function(){
+        loading.style.display="none";
+        canvas.focus();
+      }).catch(fail);
+    };
+    s.onerror=function(){ fail(new Error("تعذر تحميل مشغّل اللعبة")); };
+    document.body.appendChild(s);
+  }).catch(fail);
+})();
+</script>
+</body>
+</html>
