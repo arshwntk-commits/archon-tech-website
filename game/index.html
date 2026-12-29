@@ -6,12 +6,31 @@
 <title>حديقة الصماد - دارس</title>
 <link rel="preconnect" href="https://arshwntk-commits.github.io">
 <style>
-  html,body{margin:0;padding:0;height:100%;background:#10151c;overflow:hidden;font-family:sans-serif}
+  html,body{margin:0;padding:0;height:100%;background:#0b1017;overflow:hidden;font-family:sans-serif}
   #unity-canvas{width:100%;height:100%;display:block;background:#10151c;touch-action:none}
-  #loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:14px;background:#10151c;z-index:2;text-align:center;padding:20px;box-sizing:border-box}
-  #bar-wrap{width:min(80vw,420px);height:14px;background:#2a3442;border-radius:7px;overflow:hidden}
-  #bar{height:100%;width:0%;background:#e8a33d;transition:width .15s}
-  #pct{font-size:20px;font-weight:bold}
+  #loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;color:#fff;gap:10px;z-index:2;text-align:center;padding:20px 20px 6vh;box-sizing:border-box;background:linear-gradient(#7fb2d9 0%,#cfe3ee 34%,#e8d9b8 55%,#8a7a5c 56%,#5c5142 100%)}
+  #scene{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  #sun{position:absolute;top:9%;inset-inline-start:12%;width:64px;height:64px;border-radius:50%;background:#ffd873;box-shadow:0 0 60px 24px rgba(255,216,115,.55)}
+  .mtn{position:absolute;bottom:42%;width:0;height:0;border-style:solid}
+  #m1{inset-inline-start:-6%;border-width:0 190px 150px 190px;border-color:transparent transparent #9a8a72 transparent}
+  #m2{inset-inline-end:-8%;border-width:0 230px 180px 230px;border-color:transparent transparent #85755e transparent}
+  #city{position:absolute;bottom:40%;left:0;right:0;height:90px;background:repeating-linear-gradient(90deg,#b99b72 0 46px,#a8895f 46px 52px,#c7ab7e 52px 96px,#96754e 96px 102px);clip-path:polygon(0 55%,4% 55%,4% 25%,9% 25%,9% 48%,15% 48%,15% 12%,21% 12%,21% 42%,28% 42%,28% 30%,35% 30%,35% 52%,43% 52%,43% 18%,50% 18%,50% 45%,58% 45%,58% 28%,65% 28%,65% 50%,72% 50%,72% 15%,79% 15%,79% 44%,86% 44%,86% 32%,93% 32%,93% 52%,100% 52%,100% 100%,0 100%)}
+  #garden{position:absolute;bottom:26%;left:50%;transform:translateX(-50%);width:min(72vw,560px);height:15%;background:radial-gradient(ellipse at center,#57a047 0 55%,#3e7d34 78%,#2f6128 100%);border-radius:50%;box-shadow:0 10px 24px rgba(0,0,0,.35)}
+  #garden:before{content:"";position:absolute;inset:16% 8%;border:5px solid #e6d7ae;border-radius:50%;opacity:.85}
+  .tree{position:absolute;bottom:37%;width:14px;height:44px;background:#6b4a2b;border-radius:6px}
+  .tree:before{content:"";position:absolute;bottom:34px;left:50%;transform:translateX(-50%);width:58px;height:58px;border-radius:50%;background:#3e7d34;box-shadow:-20px 10px 0 -8px #57a047,20px 10px 0 -8px #2f6128}
+  #road{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:34%;height:27%;background:#3c4148;clip-path:polygon(38% 0,62% 0,100% 100%,0 100%)}
+  #road:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:6px;transform:translateX(-50%);background:repeating-linear-gradient(#f4d35e 0 22px,transparent 22px 44px)}
+  #panel{position:relative;z-index:1;width:min(88vw,520px);background:rgba(11,16,23,.78);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:18px 20px 16px;box-sizing:border-box;backdrop-filter:blur(4px)}
+  #title{font-size:30px;font-weight:bold;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+  #subtitle{font-size:14px;color:#f0c987;margin-top:2px}
+  #bar-wrap{width:100%;height:22px;background:#232d3a;border:1px solid rgba(255,255,255,.25);border-radius:11px;overflow:hidden;margin-top:14px}
+  #bar{height:100%;width:0%;background:repeating-linear-gradient(45deg,#e8a33d 0 16px,#f4bc5e 16px 32px);background-size:45px 100%;animation:stripes .7s linear infinite;transition:width .15s;border-radius:11px}
+  @keyframes stripes{from{background-position:0 0}to{background-position:45px 0}}
+  #pct{font-size:24px;font-weight:bold;margin-top:8px}
+  #mb{font-size:14px;color:#c8d2de}
+  #tip{font-size:14px;color:#ffe1ae;min-height:22px;margin-top:8px;line-height:1.7}
+  #start{display:none;font-size:19px;padding:14px 42px;margin-top:10px}
   #msg{font-size:15px;color:#c8d2de;max-width:520px;line-height:1.7}
   #err{color:#ff8a7a;font-size:14px;max-width:520px;line-height:1.7;white-space:pre-wrap}
   .btn{background:#e8a33d;color:#10151c;border:0;border-radius:10px;padding:12px 26px;font-size:16px;font-weight:bold;cursor:pointer}
@@ -35,12 +54,19 @@
   <button class="btn" id="rotate-fs" type="button">ملء الشاشة والتدوير</button>
 </div>
 <div id="loading">
-  <div style="font-size:26px;font-weight:bold">حديقة الصماد - دارس</div>
-  <div id="bar-wrap"><div id="bar"></div></div>
-  <div id="pct">0%</div>
-  <div id="msg">جارٍ تحميل اللعبة… أول مرة قد تأخذ وقتاً حسب سرعة النت، فلا تغلق الصفحة. المرات التالية أسرع لأن اللعبة تُحفظ على هاتفك.</div>
-  <div id="err"></div>
-  <button class="btn" id="retry" type="button">إعادة المحاولة</button>
+  <div id="scene"><div id="sun"></div><div class="mtn" id="m1"></div><div class="mtn" id="m2"></div><div id="city"></div><div id="garden"></div><div class="tree" style="inset-inline-start:16%"></div><div class="tree" style="inset-inline-end:16%"></div><div id="road"></div></div>
+  <div id="panel">
+    <div id="title">حديقة الصماد - دارس</div>
+    <div id="subtitle">لعبة عالم مفتوح في حيّك بصنعاء</div>
+    <div id="bar-wrap"><div id="bar"></div></div>
+    <div id="pct">0%</div>
+    <div id="mb"></div>
+    <div id="msg">جارٍ تحميل اللعبة… أول مرة قد تأخذ وقتاً حسب سرعة النت، فلا تغلق الصفحة. المرات التالية أسرع لأن اللعبة تُحفظ على هاتفك.</div>
+    <div id="tip"></div>
+    <div id="err"></div>
+    <button class="btn" id="start" type="button">▶ ابدأ اللعب</button>
+    <button class="btn" id="retry" type="button">إعادة المحاولة</button>
+  </div>
 </div>
 <script>
 (function(){
@@ -62,13 +88,15 @@
   var bar=document.getElementById("bar"), pct=document.getElementById("pct"),
       msg=document.getElementById("msg"), err=document.getElementById("err"),
       loading=document.getElementById("loading"), canvas=document.getElementById("unity-canvas"),
-      retryBtn=document.getElementById("retry");
+      retryBtn=document.getElementById("retry"), mb=document.getElementById("mb"),
+      tip=document.getElementById("tip"), startBtn=document.getElementById("start");
   var totalBytes=0, gotBytes=0, started=false;
   FILES.forEach(function(f){ f.sizes.forEach(function(s){ totalBytes+=s; }); });
 
   function progress(){
     var p=Math.min(90, Math.floor(gotBytes/totalBytes*90));
     bar.style.width=p+"%"; pct.textContent=p+"%";
+    mb.textContent="تم تحميل "+(gotBytes*0.75/1048576).toFixed(1)+" من "+(totalBytes*0.75/1048576).toFixed(1)+" ميجا";
   }
   function pad(n){ return ("00"+n).slice(-3); }
   function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
@@ -217,7 +245,19 @@
     cacheOpen().then(loadAll).then(function(urls){
       return loaderReady.then(function(){ return urls; });
     }).then(function(urls){
-      msg.textContent="اكتمل التحميل، جارٍ تشغيل اللعبة…";
+      bar.style.width="90%"; pct.textContent="90%";
+      msg.textContent="اكتمل التحميل! اضغط ابدأ اللعب.";
+      tip.textContent="سيُفتح ملء الشاشة والهاتف مدوّر بالعرض.";
+      startBtn.style.display="inline-block";
+      return new Promise(function(resolve){
+        startBtn.addEventListener("click", function(){
+          startBtn.style.display="none";
+          msg.textContent="جارٍ تشغيل اللعبة…";
+          goFullscreen();
+          resolve(urls);
+        }, {once:true});
+      });
+    }).then(function(urls){
       var config={
         arguments:[],
         dataUrl:urls.data,
@@ -238,6 +278,17 @@
       canvas.focus();
     }).catch(function(e){ started=false; fail(e); });
   }
+  var TIPS=[
+    "تلميح: تبدأ اللعبة داخل حديقة الصماد، والغمارتين بانتظارك عند بوابتها.",
+    "تلميح: دوّر هاتفك بالعرض حتى تكون أزرار التحكم مريحة.",
+    "تلميح: تابع مهام التوصيل إلى معالم حقيقية في دارس واكسب المال.",
+    "تلميح: زر الجودة داخل اللعبة يخفف الرسوم إن كان هاتفك بطيئاً.",
+    "تلميح: يمكنك دخول أسواق العاصمة من الداخل.",
+    "تلميح: جرّب المنظور الأول والثالث من زر الكاميرا داخل اللعبة.",
+    "أول تحميل فقط هو البطيء؛ بعدها تُحفظ اللعبة على هاتفك وتفتح بسرعة."
+  ], tipIdx=0;
+  tip.textContent=TIPS[0];
+  setInterval(function(){ tipIdx=(tipIdx+1)%TIPS.length; tip.textContent=TIPS[tipIdx]; }, 4000);
   progress();
   start();
 })();
