@@ -1,0 +1,70 @@
+{
+ "Build/build-webgl.data.unityweb": {
+  "size": 5651055,
+  "sha256": "bec649d54dda00d0b8f23e9486245a6e979a2d2ea92b039b1a95f2b523a206b2"
+ },
+ "Build/build-webgl.framework.js.unityweb": {
+  "size": 89314,
+  "sha256": "c3f2f7dc104860867bbc2f045a465ec8dbcf44608206fc4d375d29fc94367d1e"
+ },
+ "Build/build-webgl.loader.js": {
+  "size": 47867,
+  "sha256": "264660f0e3d3d1fd628151946d0cf10991b86dd8c9aad8985e241011316e02cd"
+ },
+ "Build/build-webgl.wasm.unityweb": {
+  "size": 12925994,
+  "sha256": "6885bd52b8e40da73b5ca51fa3140c0257c548855f40d195992b27de198e38f1"
+ },
+ "TemplateData/MemoryProfiler.png": {
+  "size": 665,
+  "sha256": "0ce87be20d0c24ab6cb73b57de2004da261cc2a641e69319c6ae3fe11fc85483"
+ },
+ "TemplateData/favicon.ico": {
+  "size": 2305,
+  "sha256": "9c13beb90ee8f70580d52a21d5233970d1c89e71e4a34a462c22610941c3c77f"
+ },
+ "TemplateData/fullscreen-button.png": {
+  "size": 175,
+  "sha256": "21221581673a54b8139d408d4a3f8d2b879e86827d4b6fc53b995ff7a99ee3e9"
+ },
+ "TemplateData/progress-bar-empty-dark.png": {
+  "size": 96,
+  "sha256": "bbee7131afe8a3365906240d89184dc86234c119467f390bc4bc6802328fdb4d"
+ },
+ "TemplateData/progress-bar-empty-light.png": {
+  "size": 109,
+  "sha256": "143696c060ad43d6c30f19ff5f49000927a139a2a1e4c9f45fafaa2b90d7d2be"
+ },
+ "TemplateData/progress-bar-full-dark.png": {
+  "size": 74,
+  "sha256": "3306a6244dcb3926fca38a28e3ced589df8ff1beed955eb17c0bbf01c918bc62"
+ },
+ "TemplateData/progress-bar-full-light.png": {
+  "size": 84,
+  "sha256": "12395ea785480c5cdf12fade6e6cbf49666d5bb1cef7240c113dbcba6bdc5c87"
+ },
+ "TemplateData/style.css": {
+  "size": 1448,
+  "sha256": "80acab5f9147ed15876d638d776c0f9c6b4c273c01c96d82d23b6c53ea96f9cf"
+ },
+ "TemplateData/unity-logo-dark.png": {
+  "size": 3042,
+  "sha256": "c1b72d26c096487dabc948b54bc203f8dac7ed4e3f5733918798e858acb4b159"
+ },
+ "TemplateData/unity-logo-light.png": {
+  "size": 3077,
+  "sha256": "002990aea0d946833cadc1519d5b7e50a4570bd537a0517dd79a59d3eec84da7"
+ },
+ "TemplateData/unity-logo-title-footer.png": {
+  "size": 1151,
+  "sha256": "9e8b3bdb67c2446d16362fe59449d892100931dbbadfe6a9d923a4142b57a79f"
+ },
+ "TemplateData/webmemd-icon.png": {
+  "size": 1670,
+  "sha256": "c56f5494640cedda273aad38d58e6ab9da625d5b3f4d875c0ff92c6192a569c2"
+ },
+ "index.html": {
+  "size": 5704,
+  "sha256": "b55d7d2b13ff7ccd95e17afcfac07bc2f85818e26dddc06c8c7fc530b1670f89"
+ }
+}
