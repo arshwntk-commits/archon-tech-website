@@ -2,99 +2,244 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>حديقة الصماد - دارس</title>
+<link rel="preconnect" href="https://arshwntk-commits.github.io">
 <style>
   html,body{margin:0;padding:0;height:100%;background:#10151c;overflow:hidden;font-family:sans-serif}
   #unity-canvas{width:100%;height:100%;display:block;background:#10151c;touch-action:none}
   #loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:14px;background:#10151c;z-index:2;text-align:center;padding:20px;box-sizing:border-box}
   #bar-wrap{width:min(80vw,420px);height:14px;background:#2a3442;border-radius:7px;overflow:hidden}
-  #bar{height:100%;width:0%;background:#e8a33d;transition:width .2s}
+  #bar{height:100%;width:0%;background:#e8a33d;transition:width .15s}
   #pct{font-size:20px;font-weight:bold}
   #msg{font-size:15px;color:#c8d2de;max-width:520px;line-height:1.7}
   #err{color:#ff8a7a;font-size:14px;max-width:520px;line-height:1.7;white-space:pre-wrap}
+  .btn{background:#e8a33d;color:#10151c;border:0;border-radius:10px;padding:12px 26px;font-size:16px;font-weight:bold;cursor:pointer}
+  #retry{display:none}
+  #fs{position:fixed;top:10px;inset-inline-start:10px;z-index:5;background:rgba(16,21,28,.65);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:9px 14px;font-size:14px;cursor:pointer}
+  #rotate{position:fixed;inset:0;z-index:4;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(16,21,28,.92);color:#fff;text-align:center;padding:24px;box-sizing:border-box}
+  #rotate .icon{font-size:54px;animation:tilt 1.6s ease-in-out infinite}
+  @keyframes tilt{0%,100%{transform:rotate(0)}50%{transform:rotate(-90deg)}}
+  #rotate .t{font-size:24px;font-weight:bold}
+  #rotate .s{font-size:15px;color:#c8d2de;line-height:1.8;max-width:420px}
+  @media (orientation:portrait) and (pointer:coarse){ #rotate{display:flex} }
 </style>
 </head>
 <body>
 <canvas id="unity-canvas" tabindex="-1"></canvas>
+<button id="fs" type="button">⛶ ملء الشاشة</button>
+<div id="rotate">
+  <div class="icon">📱</div>
+  <div class="t">دوّر هاتفك</div>
+  <div class="s">اللعبة تُلعب والهاتف مدوّر بالعرض (أفقي) حتى تكون أزرار التحكم مريحة. التحميل يكمل في الخلفية.</div>
+  <button class="btn" id="rotate-fs" type="button">ملء الشاشة والتدوير</button>
+</div>
 <div id="loading">
   <div style="font-size:26px;font-weight:bold">حديقة الصماد - دارس</div>
   <div id="bar-wrap"><div id="bar"></div></div>
   <div id="pct">0%</div>
-  <div id="msg">جارٍ تحميل اللعبة… أول مرة قد تأخذ وقتاً حسب سرعة النت، فلا تغلق الصفحة.</div>
+  <div id="msg">جارٍ تحميل اللعبة… أول مرة قد تأخذ وقتاً حسب سرعة النت، فلا تغلق الصفحة. المرات التالية أسرع لأن اللعبة تُحفظ على هاتفك.</div>
   <div id="err"></div>
+  <button class="btn" id="retry" type="button">إعادة المحاولة</button>
 </div>
 <script>
 (function(){
+  "use strict";
+  var VERSION = "6885bd52";
+  var CACHE = "sammad-game-v2-" + VERSION;
   var BASE = "../game-payload/payload/Build/";
-  var FILES = {
-    data:      {name:"build-webgl.data.unityweb",         parts:4},
-    framework: {name:"build-webgl.framework.js.unityweb", parts:1},
-    wasm:      {name:"build-webgl.wasm.unityweb",         parts:9}
-  };
+  var LOADER = "../game-payload/site-src/Build/build-webgl.loader.js?v=" + VERSION;
+  // name, chunk sizes in bytes (for weighted real progress), sha256 of assembled file
+  var FILES = [
+    {key:"data",      name:"build-webgl.data.unityweb",         sizes:[1950000,1950000,1950000,1684740],
+     sha:"bec649d54dda00d0b8f23e9486245a6e979a2d2ea92b039b1a95f2b523a206b2"},
+    {key:"framework", name:"build-webgl.framework.js.unityweb", sizes:[119088],
+     sha:"c3f2f7dc104860867bbc2f045a465ec8dbcf44608206fc4d375d29fc94367d1e"},
+    {key:"wasm",      name:"build-webgl.wasm.unityweb",
+     sizes:[1950000,1950000,1950000,1950000,1950000,1950000,1950000,1950000,1634660],
+     sha:"6885bd52b8e40da73b5ca51fa3140c0257c548855f40d195992b27de198e38f1"}
+  ];
   var bar=document.getElementById("bar"), pct=document.getElementById("pct"),
       msg=document.getElementById("msg"), err=document.getElementById("err"),
-      loading=document.getElementById("loading"), canvas=document.getElementById("unity-canvas");
-  var totalParts=0, doneParts=0;
-  for (var k in FILES) totalParts+=FILES[k].parts;
-  function progress(extra){
-    var p=Math.min(100, Math.round((doneParts+ (extra||0))/totalParts*90));
+      loading=document.getElementById("loading"), canvas=document.getElementById("unity-canvas"),
+      retryBtn=document.getElementById("retry");
+  var totalBytes=0, gotBytes=0, started=false;
+  FILES.forEach(function(f){ f.sizes.forEach(function(s){ totalBytes+=s; }); });
+
+  function progress(){
+    var p=Math.min(90, Math.floor(gotBytes/totalBytes*90));
     bar.style.width=p+"%"; pct.textContent=p+"%";
   }
   function pad(n){ return ("00"+n).slice(-3); }
-  function fetchPart(url){
-    return fetch(url).then(function(r){
-      if(!r.ok) throw new Error("تعذر تحميل جزء من اللعبة ("+r.status+")");
-      return r.text();
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+
+  // ---- fullscreen + landscape lock ----
+  function goFullscreen(){
+    var el=document.documentElement;
+    var p = el.requestFullscreen ? el.requestFullscreen() : Promise.reject(new Error("no fs"));
+    return Promise.resolve(p).then(function(){
+      if (screen.orientation && screen.orientation.lock)
+        return screen.orientation.lock("landscape").catch(function(){});
+    }).catch(function(){});
+  }
+  document.getElementById("fs").addEventListener("click", goFullscreen);
+  document.getElementById("rotate-fs").addEventListener("click", goFullscreen);
+
+  // ---- service worker (repeat visits: no re-download) ----
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(function(){});
+  }
+
+  function cacheOpen(){
+    if (!("caches" in window)) return Promise.resolve(null);
+    return caches.open(CACHE).catch(function(){ return null; });
+  }
+
+  // Fetch one chunk as text, streaming for real progress, with retries.
+  function fetchChunk(url, size, cache, attempt){
+    attempt = attempt || 0;
+    var counted = 0;
+    function addProgress(n){ counted += n; gotBytes += n; progress(); }
+    function undoProgress(){ gotBytes -= counted; counted = 0; progress(); }
+    var fromCache = cache ? cache.match(url) : Promise.resolve(null);
+    return fromCache.then(function(hit){
+      if (hit) return hit.text().then(function(t){ addProgress(size); return t; });
+      return fetch(url).then(function(r){
+        if (!r.ok) throw new Error("HTTP "+r.status);
+        var store = cache ? r.clone() : null;
+        var done = function(t){
+          if (store) cache.put(url, store).catch(function(){});
+          return t;
+        };
+        if (r.body && r.body.getReader) {
+          var reader=r.body.getReader(), dec=new TextDecoder(), out="";
+          var pump=function(){
+            return reader.read().then(function(res){
+              if (res.done) { out += dec.decode(); return done(out); }
+              addProgress(res.value.length);
+              out += dec.decode(res.value, {stream:true});
+              return pump();
+            });
+          };
+          return pump();
+        }
+        return r.text().then(function(t){ addProgress(size); return done(t); });
+      });
+    }).catch(function(e){
+      undoProgress();
+      if (attempt < 4) return sleep(600*(attempt+1)).then(function(){
+        return fetchChunk(url, size, cache, attempt+1);
+      });
+      throw new Error("تعذر تحميل جزء من اللعبة بعد عدة محاولات. تحقق من النت.");
     });
   }
-  function loadFile(spec){
-    var chain=Promise.resolve(""), i;
-    for(i=0;i<spec.parts;i++)(function(idx){
-      chain=chain.then(function(acc){
-        return fetchPart(BASE+spec.name+".b64."+pad(idx)).then(function(t){
-          doneParts++; progress(); return acc+t;
+
+  function b64ToBytes(b64){
+    var bin=atob(b64), bytes=new Uint8Array(bin.length);
+    for (var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+    return bytes;
+  }
+  function sha256Hex(bytes){
+    if (!(window.crypto && crypto.subtle)) return Promise.resolve(null);
+    return crypto.subtle.digest("SHA-256", bytes).then(function(buf){
+      return Array.prototype.map.call(new Uint8Array(buf), function(b){
+        return ("0"+b.toString(16)).slice(-2);
+      }).join("");
+    }).catch(function(){ return null; });
+  }
+
+  function loadAll(cache){
+    // Build the full chunk job list, run with limited parallelism.
+    var jobs=[];
+    FILES.forEach(function(f){
+      f.parts = new Array(f.sizes.length);
+      f.sizes.forEach(function(size, idx){
+        jobs.push({file:f, idx:idx, size:size,
+                   url: BASE + f.name + ".b64." + pad(idx) + "?v=" + VERSION});
+      });
+    });
+    var next=0, CONCURRENCY=6;
+    function worker(){
+      if (next >= jobs.length) return Promise.resolve();
+      var job=jobs[next++];
+      return fetchChunk(job.url, job.size, cache).then(function(t){
+        job.file.parts[job.idx]=t;
+        return worker();
+      });
+    }
+    var workers=[];
+    for (var i=0;i<Math.min(CONCURRENCY,jobs.length);i++) workers.push(worker());
+    return Promise.all(workers).then(function(){
+      var urls={};
+      var chain=Promise.resolve();
+      FILES.forEach(function(f){
+        chain=chain.then(function(){
+          var bytes=b64ToBytes(f.parts.join(""));
+          f.parts=null;
+          return sha256Hex(bytes).then(function(hex){
+            if (hex && hex !== f.sha) {
+              if (cache) { /* poisoned cache: drop it so retry refetches */
+                return caches.delete(CACHE).then(function(){
+                  throw new Error("وصل جزء تالف من اللعبة. اضغط إعادة المحاولة.");
+                });
+              }
+              throw new Error("وصل جزء تالف من اللعبة. اضغط إعادة المحاولة.");
+            }
+            urls[f.key]=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"}));
+          });
         });
       });
-    })(i);
-    return chain.then(function(b64){
-      var bin=atob(b64), bytes=new Uint8Array(bin.length);
-      for(var j=0;j<bin.length;j++) bytes[j]=bin.charCodeAt(j);
-      return URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"}));
+      return chain.then(function(){ return urls; });
     });
   }
-  function fail(e){
-    err.textContent="حدث خطأ أثناء التحميل: "+(e&&e.message?e.message:e)+"\nتحقق من النت ثم حدّث الصفحة.";
-    msg.textContent="";
-  }
-  Promise.all([loadFile(FILES.data), loadFile(FILES.framework), loadFile(FILES.wasm)])
-  .then(function(urls){
-    msg.textContent="اكتمل التحميل، جارٍ تشغيل اللعبة…";
+
+  var loaderReady = new Promise(function(resolve, reject){
     var s=document.createElement("script");
-    s.src="../game-payload/site-src/Build/build-webgl.loader.js";
-    s.onload=function(){
+    s.src=LOADER;
+    s.onload=resolve;
+    s.onerror=function(){ reject(new Error("تعذر تحميل مشغّل اللعبة")); };
+    document.head.appendChild(s);
+  });
+
+  function fail(e){
+    err.textContent="حدث خطأ أثناء التحميل: "+(e&&e.message?e.message:e);
+    msg.textContent="";
+    retryBtn.style.display="inline-block";
+  }
+  retryBtn.addEventListener("click", function(){
+    retryBtn.style.display="none"; err.textContent="";
+    msg.textContent="جارٍ إعادة التحميل…";
+    gotBytes=0; progress(); start();
+  });
+
+  function start(){
+    if (started) return; started=true;
+    cacheOpen().then(loadAll).then(function(urls){
+      return loaderReady.then(function(){ return urls; });
+    }).then(function(urls){
+      msg.textContent="اكتمل التحميل، جارٍ تشغيل اللعبة…";
       var config={
         arguments:[],
-        dataUrl:urls[0],
-        frameworkUrl:urls[1],
-        codeUrl:urls[2],
+        dataUrl:urls.data,
+        frameworkUrl:urls.framework,
+        codeUrl:urls.wasm,
         streamingAssetsUrl:"StreamingAssets",
         companyName:"Archon Tech",
         productName:"حديقة الصماد - دارس",
         productVersion:"0.1.0",
         showBanner:function(m,t){ if(t==="error") fail(new Error(m)); }
       };
-      createUnityInstance(canvas, config, function(p){
+      return createUnityInstance(canvas, config, function(p){
         var pc=90+Math.round(p*10);
         bar.style.width=pc+"%"; pct.textContent=pc+"%";
-      }).then(function(){
-        loading.style.display="none";
-        canvas.focus();
-      }).catch(fail);
-    };
-    s.onerror=function(){ fail(new Error("تعذر تحميل مشغّل اللعبة")); };
-    document.body.appendChild(s);
-  }).catch(fail);
+      });
+    }).then(function(){
+      loading.style.display="none";
+      canvas.focus();
+    }).catch(function(e){ started=false; fail(e); });
+  }
+  progress();
+  start();
 })();
 </script>
 </body>
