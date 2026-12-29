@@ -1,6 +1,6 @@
 // Sammad Garden game cache: cache-first for versioned payload chunks so
 // repeat visits start without re-downloading ~18MB.
-var CACHE = "sammad-game-v2-6885bd52";
+var CACHE = "sammad-game-v2-cc247570";
 self.addEventListener("install", function (e) { self.skipWaiting(); });
 self.addEventListener("activate", function (e) {
   e.waitUntil(

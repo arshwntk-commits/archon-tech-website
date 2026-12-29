@@ -1,19 +1,19 @@
 {
  "Build/build-webgl.data.unityweb": {
-  "size": 5651055,
-  "sha256": "bec649d54dda00d0b8f23e9486245a6e979a2d2ea92b039b1a95f2b523a206b2"
+  "size": 4875463,
+  "sha256": "d6dfcb6b0132aaae295cd006f2e5c0d24d56d72eaacf053287a2002df5488fdc"
  },
  "Build/build-webgl.framework.js.unityweb": {
-  "size": 89314,
-  "sha256": "c3f2f7dc104860867bbc2f045a465ec8dbcf44608206fc4d375d29fc94367d1e"
+  "size": 76805,
+  "sha256": "7ef6697eaeeac5995865f9ffe65e6c9ccb0ea1338041a6a840ddb0478d591df9"
  },
  "Build/build-webgl.loader.js": {
-  "size": 47867,
-  "sha256": "264660f0e3d3d1fd628151946d0cf10991b86dd8c9aad8985e241011316e02cd"
+  "size": 117894,
+  "sha256": "713ffec0a3b83e58bfac0ddbcdbb2c328b12d18dd6f553cb4cbc99df03b23256"
  },
  "Build/build-webgl.wasm.unityweb": {
-  "size": 12925994,
-  "sha256": "6885bd52b8e40da73b5ca51fa3140c0257c548855f40d195992b27de198e38f1"
+  "size": 9191652,
+  "sha256": "cc247570ee010cafc71d43890a7cda542e5ecac65e3a632b848cb8ac59fce6b1"
  },
  "TemplateData/MemoryProfiler.png": {
   "size": 665,
