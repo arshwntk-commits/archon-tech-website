@@ -90,13 +90,13 @@
       loading=document.getElementById("loading"), canvas=document.getElementById("unity-canvas"),
       retryBtn=document.getElementById("retry"), mb=document.getElementById("mb"),
       tip=document.getElementById("tip"), startBtn=document.getElementById("start");
-  var totalBytes=0, gotBytes=0, started=false;
+  var totalBytes=0, gotBytes=0, started=false; var safe=new URLSearchParams(location.search).get("safe")==="1";
   FILES.forEach(function(f){ f.sizes.forEach(function(s){ totalBytes+=s; }); });
 
   function progress(){
-    var p=Math.min(90, Math.floor(gotBytes/totalBytes*90));
+    var p=Math.min(85, Math.floor(gotBytes/totalBytes*85));
     bar.style.width=p+"%"; pct.textContent=p+"%";
-    mb.textContent="تم تحميل "+(gotBytes*0.75/1048576).toFixed(1)+" من "+(totalBytes*0.75/1048576).toFixed(1)+" ميجا";
+    mb.innerHTML='تم تحميل <span dir="ltr">'+(gotBytes*0.75/1048576).toFixed(1)+" / "+(totalBytes*0.75/1048576).toFixed(1)+'</span> ميجا';
   }
   function pad(n){ return ("00"+n).slice(-3); }
   function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
@@ -186,7 +186,7 @@
                    url: BASE + f.name + ".b64." + pad(idx) + "?v=" + VERSION});
       });
     });
-    var next=0, CONCURRENCY=6;
+    var next=0, CONCURRENCY=1; // sequential: lower peak memory on phones
     function worker(){
       if (next >= jobs.length) return Promise.resolve();
       var job=jobs[next++];
@@ -230,7 +230,8 @@
   });
 
   function fail(e){
-    err.textContent="حدث خطأ أثناء التحميل: "+(e&&e.message?e.message:e);
+    if(!safe&&!sessionStorage.getItem("sammad-auto-safe")){sessionStorage.setItem("sammad-auto-safe","1");msg.textContent="حدث خطأ في التشغيل. أعيد المحاولة تلقائياً بجودة أقل…";setTimeout(function(){location.replace(location.pathname+"?safe=1");},900);return;}
+    err.textContent="تعذر تشغيل اللعبة حتى بالجودة المنخفضة. أغلق التبويبات الأخرى واشحن الهاتف ثم أعد المحاولة. التفاصيل: "+(e&&e.message?e.message:e);
     msg.textContent="";
     retryBtn.style.display="inline-block";
   }
@@ -245,7 +246,7 @@
     cacheOpen().then(loadAll).then(function(urls){
       return loaderReady.then(function(){ return urls; });
     }).then(function(urls){
-      bar.style.width="90%"; pct.textContent="90%";
+      bar.style.width="85%"; pct.textContent="85%";
       msg.textContent="اكتمل التحميل! اضغط ابدأ اللعب.";
       tip.textContent="سيُفتح ملء الشاشة والهاتف مدوّر بالعرض.";
       startBtn.style.display="inline-block";
@@ -266,11 +267,11 @@
         streamingAssetsUrl:"StreamingAssets",
         companyName:"Archon Tech",
         productName:"حديقة الصماد - دارس",
-        productVersion:"0.1.0",
+        productVersion:"0.1.1",devicePixelRatio:safe?1:Math.min(window.devicePixelRatio||1,1.5),matchWebGLToCanvasSize:true,
         showBanner:function(m,t){ if(t==="error") fail(new Error(m)); }
       };
       return createUnityInstance(canvas, config, function(p){
-        var pc=90+Math.round(p*10);
+        var pc=85+Math.round(Math.min(1,p)*15);
         bar.style.width=pc+"%"; pct.textContent=pc+"%";
       });
     }).then(function(){
